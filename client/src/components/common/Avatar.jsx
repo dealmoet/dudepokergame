@@ -99,14 +99,16 @@ export default function SeatBadge({
     return () => clearInterval(id);
   }, [isTurn, turnDeadline, turnTimeoutSec]);
 
-  const boxSize = compact ? 'w-[126px] h-[48px]' : 'w-[164px] h-[56px]';
+  const boxSize = compact ? 'w-[110px] h-[44px]' : 'w-[164px] h-[56px]';
 
   if (!seat) {
     return (
       <button
         type="button"
         onClick={onClickEmpty}
-        className={`${boxSize} rounded-[14px] border border-dashed border-white/[0.12] bg-[#12161E]/65 hover:border-white/25 hover:bg-[#181D27]/80 text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center gap-1.5 text-xs font-medium transition-colors select-none`}
+        className={`${boxSize} ${
+          compact ? 'rounded-[12px]' : 'rounded-[14px]'
+        } border border-dashed border-white/[0.12] bg-[#12161E]/65 hover:border-white/25 hover:bg-[#181D27]/80 text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center gap-1.5 text-xs font-medium transition-colors select-none`}
       >
         <Plus className="w-3.5 h-3.5" />
         <span>{emptyLabel}</span>
@@ -120,8 +122,8 @@ export default function SeatBadge({
     ? ACTION_COLOR[seat.lastActionType] || 'text-[#8E97A6]'
     : 'text-[#8E97A6]';
 
-  const ringSize = compact ? 34 : 40;
-  const radius = compact ? 15 : 18;
+  const ringSize = compact ? 30 : 40;
+  const radius = compact ? 13 : 18;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - pct / 100);
 
@@ -135,7 +137,9 @@ export default function SeatBadge({
 
   return (
     <div
-      className={`${boxSize} group relative rounded-[14px] border ${borderCls} px-2 flex items-center gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] select-none transition-colors ${
+      className={`${boxSize} group relative ${
+        compact ? 'rounded-[12px] px-1.5 gap-1.5' : 'rounded-[14px] px-2 gap-2'
+      } border ${borderCls} flex items-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] select-none transition-colors ${
         seat.folded || seat.sittingOut ? 'opacity-50' : ''
       }`}
     >
@@ -157,7 +161,7 @@ export default function SeatBadge({
         <AvatarCircle
           avatarId={seat.avatar}
           size={compact ? 'sm' : 'md'}
-          className={compact ? '!w-[32px] !h-[32px]' : '!w-[38px] !h-[38px]'}
+          className={compact ? '!w-[28px] !h-[28px]' : '!w-[38px] !h-[38px]'}
         />
 
         {isTurn && turnDeadline && turnTimeoutSec > 0 && (
@@ -192,14 +196,28 @@ export default function SeatBadge({
 
       {/* 3-line Tabular Info Stack */}
       <div className="min-w-0 flex-1 flex flex-col justify-center leading-tight">
-        <div className="flex items-center gap-1 text-[12px] font-medium text-[#F3F5F8] truncate">
+        <div
+          className={`flex items-center gap-1 ${
+            compact ? 'text-[11px]' : 'text-[12px]'
+          } font-medium text-[#F3F5F8] truncate`}
+        >
           {seat.isBot && <Bot className="w-3 h-3 text-[#8E97A6] shrink-0" />}
           <span className="truncate">{seat.name}</span>
         </div>
 
-        <div className={`text-[10px] font-medium truncate ${subColor}`}>{subText}</div>
+        <div
+          className={`${
+            compact ? 'text-[9.5px]' : 'text-[10px]'
+          } font-medium truncate ${subColor}`}
+        >
+          {subText}
+        </div>
 
-        <div className="text-[12px] font-semibold text-[#F3F5F8] tabular-nums">
+        <div
+          className={`${
+            compact ? 'text-[11px]' : 'text-[12px]'
+          } font-semibold text-[#F3F5F8] tabular-nums`}
+        >
           <RollingNumber value={seat.stack} compact={compact} />
         </div>
       </div>

@@ -59,35 +59,35 @@ const LANDSCAPE_COORDS = [
 
 const PORTRAIT_COORDS = [
   {
-    seat: { x: 50, y: 89 },
-    cards: { x: 50, y: 71 },
-    combo: { x: 50, y: 80 },
-    bet: { x: 68, y: 71 },
-    dealer: { x: 31, y: 77 },
+    seat: { x: 50, y: 92 },
+    cards: { x: 50, y: 76 },
+    combo: { x: 50, y: 84 },
+    bet: { x: 50, y: 61 },
+    dealer: { x: 31, y: 89 },
   },
   {
-    seat: { x: 18, y: 63 },
-    cards: { x: 18, y: 54 },
-    bet: { x: 38, y: 60 },
-    dealer: { x: 32, y: 55 },
+    seat: { x: 17, y: 63 },
+    cards: { x: 10, y: 54 },
+    bet: { x: 24, y: 74 },
+    dealer: { x: 34, y: 63 },
   },
   {
-    seat: { x: 18, y: 24 },
-    cards: { x: 18, y: 15 },
-    bet: { x: 38, y: 31 },
-    dealer: { x: 32, y: 28 },
+    seat: { x: 18, y: 12 },
+    cards: { x: 40, y: 12 },
+    bet: { x: 29, y: 24 },
+    dealer: { x: 18, y: 23 },
   },
   {
-    seat: { x: 82, y: 24 },
-    cards: { x: 82, y: 15 },
-    bet: { x: 62, y: 31 },
-    dealer: { x: 68, y: 28 },
+    seat: { x: 82, y: 12 },
+    cards: { x: 60, y: 12 },
+    bet: { x: 71, y: 24 },
+    dealer: { x: 82, y: 23 },
   },
   {
-    seat: { x: 82, y: 63 },
-    cards: { x: 82, y: 54 },
-    bet: { x: 62, y: 60 },
-    dealer: { x: 68, y: 55 },
+    seat: { x: 83, y: 63 },
+    cards: { x: 90, y: 54 },
+    bet: { x: 76, y: 74 },
+    dealer: { x: 66, y: 63 },
   },
 ];
 
@@ -584,7 +584,7 @@ export default function PokerTableScreen({
                       key={preset.label}
                       type="button"
                       onClick={() => setRaiseAmount(preset.val)}
-                      className={`h-8 px-2.5 rounded-[10px] text-[11px] font-medium transition-colors ${
+                      className={`h-8 px-2 sm:px-2.5 rounded-[10px] text-[10px] sm:text-[11px] font-medium transition-colors ${
                         active
                           ? 'bg-[#4F8CFF] text-white'
                           : 'bg-[#181D27] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8]'
@@ -594,7 +594,7 @@ export default function PokerTableScreen({
                     </button>
                   );
                 })}
-                <div className="ml-auto h-8 px-3 rounded-[10px] bg-[#12161E] border border-white/[0.08] flex items-center text-xs font-semibold text-[#F3F5F8] tabular-nums">
+                <div className="ml-auto h-8 px-2.5 sm:px-3 rounded-[10px] bg-[#12161E] border border-white/[0.08] flex items-center text-xs font-semibold text-[#F3F5F8] tabular-nums">
                   {formatCredits(raiseAmount)}
                 </div>
               </div>
@@ -706,18 +706,18 @@ export default function PokerTableScreen({
           className={`felt-rail-matte absolute ${
             isDesktop
               ? 'inset-x-[7%] inset-y-[9%] rounded-[240px]'
-              : 'inset-x-[8%] inset-y-[7%] rounded-[180px]'
+              : 'inset-x-[6%] inset-y-[6%] rounded-[150px]'
           } p-3`}
         >
           <div
             className={`felt-graphite w-full h-full ${
-              isDesktop ? 'rounded-[226px]' : 'rounded-[166px]'
+              isDesktop ? 'rounded-[226px]' : 'rounded-[136px]'
             } relative flex flex-col items-center justify-center`}
           >
             {/* Subtle Inner Border */}
             <div
               className={`pointer-events-none absolute inset-4 border border-white/[0.04] ${
-                isDesktop ? 'rounded-[210px]' : 'rounded-[150px]'
+                isDesktop ? 'rounded-[210px]' : 'rounded-[120px]'
               }`}
             />
 
@@ -730,7 +730,7 @@ export default function PokerTableScreen({
 
         {/* Center POT */}
         <div
-          style={{ left: '50%', top: isDesktop ? '31%' : '35%' }}
+          style={{ left: '50%', top: isDesktop ? '31%' : '32%' }}
           className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
         >
           <ChipStack amount={table.pot} variant="pot" />
@@ -738,8 +738,10 @@ export default function PokerTableScreen({
 
         {/* 5 Community Cards */}
         <div
-          style={{ left: '50%', top: isDesktop ? '47%' : '48%' }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center gap-1.5 sm:gap-2"
+          style={{ left: '50%', top: isDesktop ? '47%' : '44%' }}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center ${
+            isDesktop ? 'gap-2' : 'gap-1'
+          }`}
         >
           {[0, 1, 2, 3, 4].map((idx) => {
             const card = table.communityCards[idx];
@@ -747,7 +749,7 @@ export default function PokerTableScreen({
               <PlayingCard
                 key={`${table.handNumber}-${idx}-${card.rank}-${card.suit}`}
                 card={card}
-                size={isDesktop ? 'md' : 'sm'}
+                size={isDesktop ? 'md' : 'board'}
                 highlightMode={getCardHighlight(card)}
                 flipDelay={idx >= 3 ? 0.08 : idx * 0.13}
               />
@@ -757,7 +759,7 @@ export default function PokerTableScreen({
                 className={`${
                   isDesktop
                     ? 'w-[58px] h-[82px] rounded-[10px]'
-                    : 'w-[46px] h-[64px] rounded-[9px]'
+                    : 'w-[40px] h-[56px] rounded-[8px]'
                 } border border-dashed border-white/[0.08] bg-black/15`}
               />
             );
@@ -767,7 +769,7 @@ export default function PokerTableScreen({
         {/* Showdown Victory Banner */}
         {(primaryWinner || table.sngWinners?.length > 0) && (
           <div
-            style={{ left: '50%', top: isDesktop ? '63%' : '62%' }}
+            style={{ left: '50%', top: isDesktop ? '63%' : '59%' }}
             className="absolute -translate-x-1/2 -translate-y-1/2 z-30"
           >
             {primaryWinner ? (
@@ -841,13 +843,15 @@ export default function PokerTableScreen({
               {showCards && (
                 <div
                   style={{ left: `${coord.cards.x}%`, top: `${coord.cards.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex -space-x-2 pointer-events-none"
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+                    isSelf || isDesktop ? 'z-20' : 'z-10'
+                  } flex -space-x-2 pointer-events-none`}
                 >
                   {seat.holeCards.map((c, idx) => (
                     <PlayingCard
                       key={`${table.handNumber}-${actualIdx}-${idx}`}
                       card={c}
-                      size={isSelf ? (isDesktop ? 'md' : 'sm') : 'xs'}
+                      size={isSelf ? (isDesktop ? 'md' : 'board') : isDesktop ? 'xs' : 'xxs'}
                       rotateDeg={idx === 0 ? -5 : 5}
                       flipDelay={isSelf ? idx * 0.06 : 0}
                       highlightMode={
@@ -874,7 +878,7 @@ export default function PokerTableScreen({
               {isDealer && (
                 <div
                   style={{ left: `${coord.dealer.x}%`, top: `${coord.dealer.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-[#E5B85B] text-[#0B0E13] text-[11px] font-bold flex items-center justify-center shadow pointer-events-none"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#E5B85B] text-[#0B0E13] text-[10px] sm:text-[11px] font-bold flex items-center justify-center shadow pointer-events-none"
                 >
                   D
                 </div>

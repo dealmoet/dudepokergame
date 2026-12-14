@@ -3,7 +3,9 @@ import { rankToLabel, isRedSuit } from '@pokerbot/shared/cards.js';
 import SuitIcon from './SuitIcon';
 
 const SIZES = {
+  xxs: { box: 'w-[26px] h-[36px] rounded-[5px]', rank: 'text-[10px]', mini: 'w-2 h-2', center: 'w-3 h-3' },
   xs: { box: 'w-[34px] h-[48px] rounded-[7px]', rank: 'text-[12px]', mini: 'w-2.5 h-2.5', center: 'w-4 h-4' },
+  board: { box: 'w-[40px] h-[56px] rounded-[8px]', rank: 'text-[14px]', mini: 'w-2.5 h-2.5', center: 'w-4 h-4' },
   sm: { box: 'w-[46px] h-[64px] rounded-[9px]', rank: 'text-[15px]', mini: 'w-3 h-3', center: 'w-5 h-5' },
   md: { box: 'w-[58px] h-[82px] rounded-[10px]', rank: 'text-[19px]', mini: 'w-3.5 h-3.5', center: 'w-6 h-6' },
   lg: { box: 'w-[66px] h-[94px] rounded-[11px]', rank: 'text-[22px]', mini: 'w-4 h-4', center: 'w-7 h-7' },

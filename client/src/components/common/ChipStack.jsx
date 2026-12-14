@@ -29,13 +29,13 @@ export default function ChipStack({ amount, showLabel = true, variant = 'bet' })
   if (!amount || amount <= 0) return null;
 
   return (
-    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0B0E13]/85 border border-white/[0.08] select-none pointer-events-none">
-      <MiniGoldChip className="w-3.5 h-3.5" />
+    <div className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#0B0E13]/85 border border-white/[0.08] select-none pointer-events-none">
+      <MiniGoldChip className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
       {showLabel && (
         <RollingNumber
           value={amount}
           compact={amount >= 10000}
-          className="text-xs font-semibold text-[#F3F5F8] tabular-nums"
+          className="text-[11px] sm:text-xs font-semibold text-[#F3F5F8] tabular-nums"
         />
       )}
     </div>

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: dudepokergame-server
+    runtime: node
+    plan: free
+    rootDir: .
+    buildCommand: npm install
+    startCommand: npm --workspace=server run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BOT_TOKEN
+        sync: false
+      - key: BOT_USERNAME
+        value: dudepokergame
+      - key: APP_SHORT_NAME
+        value: app
+      - key: WEBAPP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ALLOW_GUEST_AUTH
+        value: "false"

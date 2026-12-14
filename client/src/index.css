@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #0b0e13;
+    color: #f3f5f8;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.panel-surface {
+  background-color: #12161e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.felt-rail-matte {
+  background: linear-gradient(180deg, #1d232d 0%, #141922 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.07),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.felt-graphite {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.035) 0%, transparent 62%),
+    radial-gradient(ellipse at center, #1a212b 0%, #161c24 58%, #10151c 100%);
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.felt-emerald {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.04) 0%, transparent 62%),
+    radial-gradient(ellipse at center, #143827 0%, #0f2b1e 60%, #0a1f15 100%);
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Minimalist Range Slider */
+input[type='range'].arena-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #232a36;
+  outline: none;
+}
+
+input[type='range'].arena-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #4f8cff;
+  border: 2px solid #f3f5f8;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease;
+}
+
+input[type='range'].arena-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type='range'].arena-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #4f8cff;
+  border: 2px solid #f3f5f8;
+  cursor: pointer;
+}
+
+@keyframes breathe-opacity {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-breathe {
+  animation: breathe-opacity 2.5s ease-in-out infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

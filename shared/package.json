@@ -1,0 +1,12 @@
+{
+  "name": "@pokerbot/shared",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./constants.js",
+  "exports": {
+    "./constants.js": "./constants.js",
+    "./cards.js": "./cards.js",
+    "./pokerEvaluator.js": "./pokerEvaluator.js",
+    "./blackjackLogic.js": "./blackjackLogic.js"
+  }
+}

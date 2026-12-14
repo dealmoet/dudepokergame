@@ -1,0 +1,9 @@
+node_modules/
+dist/
+client/dist/
+.env
+**/.env
+**/.env.local
+server/data/*.json
+.DS_Store
+*.log

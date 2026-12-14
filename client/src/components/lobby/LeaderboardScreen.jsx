@@ -56,7 +56,7 @@ export default function LeaderboardScreen({ playerId, fetchLeaderboard }) {
                     className="w-1 h-6 rounded-full shrink-0"
                     style={{ backgroundColor: col.hex }}
                   />
-                  <AvatarCircle avatarId={item.avatar} size="sm" />
+                  <AvatarCircle avatarId={item.avatar} photoUrl={item.photoUrl} size="sm" />
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate flex items-center gap-1.5">
                       <span style={{ color: col.hex }}>{item.name}</span>

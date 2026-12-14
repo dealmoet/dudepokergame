@@ -52,6 +52,7 @@ export function verifyTelegramInitData(initData, botToken) {
       telegramId: String(user.id),
       name: displayName.slice(0, 40),
       username: user.username ? String(user.username).slice(0, 32) : '',
+      photoUrl: typeof user.photo_url === 'string' ? user.photo_url.slice(0, 500) : '',
       isTelegram: true,
     };
   } catch {
@@ -84,6 +85,7 @@ export function authenticatePayload(payload = {}, config) {
               telegramId: String(u.id),
               name: (fullName || u.username || `Игрок ${u.id}`).slice(0, 40),
               username: u.username ? String(u.username).slice(0, 32) : '',
+              photoUrl: typeof u.photo_url === 'string' ? u.photo_url.slice(0, 500) : '',
               isTelegram: true,
             },
           };

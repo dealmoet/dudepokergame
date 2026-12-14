@@ -9,6 +9,7 @@ import { PlayerStore } from './db/store.js';
 import { TableManager } from './engine/TableManager.js';
 import { registerSocketHandlers } from './socket/registerHandlers.js';
 import { TelegramBotClient } from './bot/telegramBot.js';
+import { createAvatarProxyHandler } from './bot/avatarProxy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -59,6 +60,8 @@ export async function createAppServer(overrides = {}) {
       botEnabled: Boolean(cfg.botToken),
     });
   });
+
+  app.get('/api/avatar/:telegramId', createAvatarProxyHandler({ botToken: cfg.botToken }));
 
   app.post('/api/telegram/webhook', async (req, res) => {
     try {

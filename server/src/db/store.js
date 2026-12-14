@@ -28,12 +28,14 @@ const DEFAULT_STATS = () => ({
 });
 
 function sanitizePlayer(row) {
+  const rawPhoto = row.photoUrl ?? row.photo_url ?? '';
   return {
     id: row.id,
     telegramId: row.telegramId ?? row.telegram_id ?? null,
     name: row.name,
     username: row.username || '',
     avatar: row.avatar || DEFAULT_AVATAR,
+    photoUrl: rawPhoto === 'off' ? '' : rawPhoto,
     balance: Number(row.balance),
     lastDailyBonusAt: row.lastDailyBonusAt ?? row.last_daily_bonus_at ?? null,
     lastRefillAt: row.lastRefillAt ?? row.last_refill_at ?? null,
@@ -90,6 +92,7 @@ export class PlayerStore {
           name TEXT NOT NULL,
           username TEXT NOT NULL DEFAULT '',
           avatar TEXT NOT NULL DEFAULT '${DEFAULT_AVATAR}',
+          photo_url TEXT NOT NULL DEFAULT '',
           balance BIGINT NOT NULL DEFAULT ${STARTING_BALANCE} CHECK (balance >= 0),
           last_daily_bonus_at BIGINT,
           last_refill_at BIGINT,
@@ -98,6 +101,7 @@ export class PlayerStore {
           updated_at BIGINT NOT NULL
         );
         ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT '${DEFAULT_AVATAR}';
+        ALTER TABLE players ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT '';
         CREATE INDEX IF NOT EXISTS idx_players_balance ON players (balance DESC);
         CREATE TABLE IF NOT EXISTS credit_transactions (
           id BIGSERIAL PRIMARY KEY,
@@ -151,19 +155,23 @@ export class PlayerStore {
 
   async getOrCreatePlayer(user) {
     const now = Date.now();
+    const tgProxyUrl = user.telegramId ? `/api/avatar/${user.telegramId}` : '';
+
     if (this.pool) {
       const existing = await this.pool.query('SELECT * FROM players WHERE id = $1', [user.id]);
       if (existing.rows.length > 0) {
+        const currentPhoto = existing.rows[0].photo_url || '';
+        const nextPhoto = currentPhoto === '' && tgProxyUrl ? tgProxyUrl : currentPhoto;
         const updated = await this.pool.query(
-          'UPDATE players SET name = $2, username = $3, updated_at = $4 WHERE id = $1 RETURNING *',
-          [user.id, user.name, user.username || '', now]
+          'UPDATE players SET name = $2, username = $3, photo_url = $4, updated_at = $5 WHERE id = $1 RETURNING *',
+          [user.id, user.name, user.username || '', nextPhoto, now]
         );
         return sanitizePlayer(updated.rows[0]);
       }
 
       const inserted = await this.pool.query(
-        `INSERT INTO players (id, telegram_id, name, username, avatar, balance, stats, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $8)
+        `INSERT INTO players (id, telegram_id, name, username, avatar, photo_url, balance, stats, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $9)
          RETURNING *`,
         [
           user.id,
@@ -171,6 +179,7 @@ export class PlayerStore {
           user.name,
           user.username || '',
           DEFAULT_AVATAR,
+          tgProxyUrl,
           STARTING_BALANCE,
           JSON.stringify(DEFAULT_STATS()),
           now,
@@ -187,24 +196,28 @@ export class PlayerStore {
     if (p) {
       p.name = user.name;
       p.username = user.username || '';
+      if (!p.photoUrl && p.photoUrl !== 'off' && tgProxyUrl) {
+        p.photoUrl = tgProxyUrl;
+      }
       p.updatedAt = now;
       this._persistJson();
       return sanitizePlayer(p);
     }
 
-    p = sanitizePlayer({
+    p = {
       id: user.id,
       telegramId: user.telegramId || null,
       name: user.name,
       username: user.username || '',
       avatar: DEFAULT_AVATAR,
+      photoUrl: tgProxyUrl,
       balance: STARTING_BALANCE,
       lastDailyBonusAt: null,
       lastRefillAt: null,
       stats: DEFAULT_STATS(),
       createdAt: now,
       updatedAt: now,
-    });
+    };
     this.memory.players.set(p.id, p);
     this.memory.transactions.push({
       playerId: p.id,
@@ -450,12 +463,34 @@ export class PlayerStore {
   }
 
   async setAvatar(id, avatarId) {
+    const now = Date.now();
+    if (avatarId === 'telegram') {
+      if (this.pool) {
+        const cur = await this.pool.query('SELECT telegram_id FROM players WHERE id = $1', [id]);
+        if (cur.rows.length === 0) return { ok: false, error: 'Игрок не найден' };
+        const tgId = cur.rows[0].telegram_id || (id.startsWith('tg_') ? id.slice(3) : '');
+        if (!tgId) return { ok: false, error: 'Профиль не привязан к Telegram' };
+        const upd = await this.pool.query(
+          'UPDATE players SET photo_url = $2, updated_at = $3 WHERE id = $1 RETURNING *',
+          [id, `/api/avatar/${tgId}`, now]
+        );
+        return { ok: true, player: sanitizePlayer(upd.rows[0]) };
+      }
+      const p = this.memory.players.get(id);
+      if (!p) return { ok: false, error: 'Игрок не найден' };
+      const tgId = p.telegramId || (id.startsWith('tg_') ? id.slice(3) : '');
+      if (!tgId) return { ok: false, error: 'Профиль не привязан к Telegram' };
+      p.photoUrl = `/api/avatar/${tgId}`;
+      p.updatedAt = now;
+      this._persistJson();
+      return { ok: true, player: sanitizePlayer(p) };
+    }
+
     const valid = AVATARS.some((a) => a.id === avatarId);
     if (!valid) return { ok: false, error: 'Недопустимый аватар' };
-    const now = Date.now();
     if (this.pool) {
       const upd = await this.pool.query(
-        'UPDATE players SET avatar = $2, updated_at = $3 WHERE id = $1 RETURNING *',
+        "UPDATE players SET avatar = $2, photo_url = 'off', updated_at = $3 WHERE id = $1 RETURNING *",
         [id, avatarId, now]
       );
       if (upd.rows.length === 0) return { ok: false, error: 'Игрок не найден' };
@@ -464,6 +499,7 @@ export class PlayerStore {
     const p = this.memory.players.get(id);
     if (!p) return { ok: false, error: 'Игрок не найден' };
     p.avatar = avatarId;
+    p.photoUrl = 'off';
     p.updatedAt = now;
     this._persistJson();
     return { ok: true, player: sanitizePlayer(p) };
@@ -472,7 +508,7 @@ export class PlayerStore {
   async getLeaderboard(limit = 30) {
     if (this.pool) {
       const res = await this.pool.query(
-        'SELECT id, name, username, avatar, balance, stats FROM players ORDER BY balance DESC, updated_at DESC LIMIT $1',
+        'SELECT id, name, username, avatar, photo_url, balance, stats FROM players ORDER BY balance DESC, updated_at DESC LIMIT $1',
         [limit]
       );
       return res.rows.map((r, idx) => ({
@@ -481,6 +517,7 @@ export class PlayerStore {
         name: r.name,
         username: r.username,
         avatar: r.avatar || DEFAULT_AVATAR,
+        photoUrl: r.photo_url && r.photo_url !== 'off' ? r.photo_url : '',
         balance: Number(r.balance),
         stats: { ...DEFAULT_STATS(), ...(r.stats || {}) },
       }));
@@ -495,6 +532,7 @@ export class PlayerStore {
         name: p.name,
         username: p.username,
         avatar: p.avatar || DEFAULT_AVATAR,
+        photoUrl: p.photoUrl && p.photoUrl !== 'off' ? p.photoUrl : '',
         balance: p.balance,
         stats: { ...p.stats },
       }));

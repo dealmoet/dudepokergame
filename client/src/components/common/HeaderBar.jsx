@@ -139,7 +139,12 @@ export default function HeaderBar({
           onClick={() => !activeTable && onNavigate?.('profile')}
           className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#12161E] border border-white/[0.08] hover:border-white/15 transition-colors"
         >
-          <AvatarCircle avatarId={player?.avatar} size="sm" className="!w-6 !h-6" />
+          <AvatarCircle
+            avatarId={player?.avatar}
+            photoUrl={player?.photoUrl}
+            size="sm"
+            className="!w-6 !h-6"
+          />
           <div className="flex items-center gap-2 text-xs">
             <span className="hidden sm:inline font-medium text-[#F3F5F8] max-w-[96px] truncate">
               {player?.name}

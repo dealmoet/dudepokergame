@@ -210,6 +210,7 @@ export class PokerTable {
         playerId: player.id,
         name: player.name,
         avatar: player.avatar || DEFAULT_AVATAR,
+        photoUrl: player.photoUrl || '',
         isBot: false,
         stack: SNG_STARTING_STACK,
         holeCards: [],
@@ -250,6 +251,7 @@ export class PokerTable {
       playerId: player.id,
       name: player.name,
       avatar: player.avatar || DEFAULT_AVATAR,
+      photoUrl: player.photoUrl || '',
       isBot: false,
       stack: buyIn,
       holeCards: [],
@@ -1194,10 +1196,11 @@ export class PokerTable {
     }, Math.max(this.nextHandDelayMs, 100));
   }
 
-  updatePlayerAvatar(playerId, avatar) {
+  updatePlayerAvatar(playerId, avatar, photoUrl) {
     const seat = this.seats.find((s) => s && s.playerId === playerId);
     if (!seat) return;
     seat.avatar = avatar;
+    if (photoUrl !== undefined) seat.photoUrl = photoUrl;
     this.onStateChange();
   }
 
@@ -1239,6 +1242,7 @@ export class PokerTable {
         playerId: s.playerId,
         name: s.name,
         avatar: s.avatar || DEFAULT_AVATAR,
+        photoUrl: s.photoUrl || '',
         isBot: s.isBot,
         stack: s.stack,
         holeCards,

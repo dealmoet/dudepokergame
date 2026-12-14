@@ -1,4 +1,5 @@
 import { authenticatePayload } from '../auth/telegramAuth.js';
+import { rememberTelegramPhotoUrl } from '../bot/avatarProxy.js';
 
 export function registerSocketHandlers(io, { store, tableManager, config }) {
   io.on('connection', (socket) => {
@@ -18,6 +19,10 @@ export function registerSocketHandlers(io, { store, tableManager, config }) {
         const authRes = authenticatePayload(payload, config);
         if (!authRes.ok) {
           return reply(cb, { ok: false, error: authRes.error });
+        }
+
+        if (authRes.user.telegramId && authRes.user.photoUrl) {
+          rememberTelegramPhotoUrl(authRes.user.telegramId, authRes.user.photoUrl);
         }
 
         const player = await store.getOrCreatePlayer(authRes.user);
@@ -59,7 +64,7 @@ export function registerSocketHandlers(io, { store, tableManager, config }) {
         if (tableIds) {
           for (const tid of tableIds) {
             const t = tableManager.getTable(tid);
-            t?.updatePlayerAvatar?.(pid, res.player.avatar);
+            t?.updatePlayerAvatar?.(pid, res.player.avatar, res.player.photoUrl);
           }
         }
       }

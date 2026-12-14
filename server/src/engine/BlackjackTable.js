@@ -142,6 +142,7 @@ export class BlackjackTable {
       playerId: player.id,
       name: player.name,
       avatar: player.avatar || DEFAULT_AVATAR,
+      photoUrl: player.photoUrl || '',
       bet: 0,
       ready: false,
       hands: [],
@@ -584,10 +585,11 @@ export class BlackjackTable {
     this.onStateChange();
   }
 
-  updatePlayerAvatar(playerId, avatar) {
+  updatePlayerAvatar(playerId, avatar, photoUrl) {
     const seat = this.seats.find((s) => s && s.playerId === playerId);
     if (!seat) return;
     seat.avatar = avatar;
+    if (photoUrl !== undefined) seat.photoUrl = photoUrl;
     this.onStateChange();
   }
 
@@ -619,6 +621,7 @@ export class BlackjackTable {
         playerId: s.playerId,
         name: s.name,
         avatar: s.avatar || DEFAULT_AVATAR,
+        photoUrl: s.photoUrl || '',
         bet: s.bet,
         ready: s.ready,
         hands: s.hands.map((h) => ({

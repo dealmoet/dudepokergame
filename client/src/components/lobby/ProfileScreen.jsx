@@ -32,7 +32,7 @@ export default function ProfileScreen({
         {/* Profile Header */}
         <div className="panel-surface rounded-2xl p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <AvatarCircle avatarId={player.avatar} size="lg" />
+            <AvatarCircle avatarId={player.avatar} photoUrl={player.photoUrl} size="lg" />
             <div>
               <div className="font-display text-lg font-bold text-[#F3F5F8]">{player.name}</div>
               <div className="text-xs text-[#8E97A6]">
@@ -51,9 +51,30 @@ export default function ProfileScreen({
         {/* Vector Avatar Selector */}
         <div className="panel-surface rounded-2xl p-5 space-y-3">
           <div className="text-xs font-medium text-[#8E97A6]">Иконка профиля</div>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-9 gap-2">
+            {player.telegramId && (
+              <button
+                type="button"
+                onClick={() => onSelectAvatar('telegram')}
+                className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl border transition-colors ${
+                  player.photoUrl
+                    ? 'bg-[#181D27] border-[#E5B85B] text-[#F3F5F8]'
+                    : 'bg-[#0B0E13]/60 border-white/[0.06] text-[#8E97A6] hover:border-white/20'
+                }`}
+              >
+                <AvatarCircle
+                  avatarId={player.avatar}
+                  photoUrl={`/api/avatar/${player.telegramId}`}
+                  size="sm"
+                  className="!w-9 !h-9"
+                />
+                <span className="text-[10px] font-medium truncate w-full text-center">
+                  Telegram
+                </span>
+              </button>
+            )}
             {AVATARS.map((av) => {
-              const selected = (player.avatar || 'tophat') === av.id;
+              const selected = !player.photoUrl && (player.avatar || 'tophat') === av.id;
               const meta = getAvatarMeta(av.id);
               const Icon = meta.Icon;
               return (

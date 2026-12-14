@@ -538,7 +538,12 @@ export default function BlackjackTableScreen({
                               {REACTION_META[rawReaction.emoji]?.label || rawReaction.emoji}
                             </div>
                           )}
-                          <AvatarCircle avatarId={s.avatar} size="sm" className="!w-7 !h-7" />
+                          <AvatarCircle
+                            avatarId={s.avatar}
+                            photoUrl={s.photoUrl}
+                            size="sm"
+                            className="!w-7 !h-7"
+                          />
                           <div className="text-[11px] leading-tight">
                             <div className="font-medium text-[#F3F5F8] max-w-[76px] truncate">
                               {s.name}
@@ -562,7 +567,11 @@ export default function BlackjackTableScreen({
               {heroSeat ? (
                 <>
                   <div className="flex flex-col items-center gap-1 shrink-0">
-                    <AvatarCircle avatarId={player.avatar} size="md" />
+                    <AvatarCircle
+                      avatarId={player.avatar}
+                      photoUrl={heroSeat.photoUrl || player.photoUrl}
+                      size="md"
+                    />
                     <span className="text-[11px] font-medium text-[#F3F5F8] max-w-[84px] truncate">
                       {heroSeat.name}
                     </span>

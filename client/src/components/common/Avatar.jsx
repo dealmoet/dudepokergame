@@ -36,8 +36,25 @@ export function getAvatarMeta(avatarId) {
   return { ...base, ...vec };
 }
 
-export function AvatarCircle({ avatarId, size = 'md', className = '' }) {
+function resolveAvatarUrl(photoUrl) {
+  const clean = String(photoUrl || '').trim();
+  if (!clean) return '';
+  if (clean.startsWith('/api/')) {
+    const base = (import.meta.env.VITE_SERVER_URL || '').trim().replace(/\/+$/, '');
+    return base ? `${base}${clean}` : clean;
+  }
+  return clean;
+}
+
+export function AvatarCircle({ avatarId, photoUrl = '', size = 'md', className = '' }) {
   const { Icon, tint } = getAvatarMeta(avatarId);
+  const resolvedUrl = resolveAvatarUrl(photoUrl);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedUrl]);
+
   const sz =
     size === 'lg'
       ? 'w-12 h-12'
@@ -46,6 +63,22 @@ export function AvatarCircle({ avatarId, size = 'md', className = '' }) {
       : 'w-10 h-10';
   const iconSz =
     size === 'lg' ? 'w-5 h-5' : size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
+
+  if (resolvedUrl && !failed) {
+    return (
+      <div
+        className={`${sz} rounded-full overflow-hidden border border-white/[0.14] bg-[#181D27] shrink-0 ${className}`}
+      >
+        <img
+          src={resolvedUrl}
+          alt=""
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -162,6 +195,7 @@ export default function SeatBadge({
       >
         <AvatarCircle
           avatarId={seat.avatar}
+          photoUrl={seat.photoUrl}
           size={compact ? 'sm' : 'md'}
           className={compact ? '!w-[28px] !h-[28px]' : '!w-[38px] !h-[38px]'}
         />

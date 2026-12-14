@@ -33,6 +33,13 @@ function useIsDesktop() {
   return desktop;
 }
 
+const MOBILE_OTHER_SLOTS = [
+  { left: '20%', top: '53%' },
+  { left: '80%', top: '53%' },
+  { left: '18%', top: '34%' },
+  { left: '82%', top: '34%' },
+];
+
 export default function BlackjackTableScreen({
   table,
   player,
@@ -451,7 +458,112 @@ export default function BlackjackTableScreen({
     </div>
   );
 
-  const renderTable = () => (
+  const renderTable = () => {
+    const renderOtherSeat = (s) => {
+      const isTurn =
+        table.phase === 'player_turns' && table.activeSeatIndex === s.seatIndex;
+      const col = getPlayerColor(s.name);
+      const rawReaction = emojisBySeat[s.seatIndex];
+      return (
+        <div
+          key={s.seatIndex}
+          className="relative flex flex-col items-center gap-1.5 shrink-0"
+        >
+          {rawReaction && (
+            <div
+              key={rawReaction.id}
+              className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-[#181D27] border border-white/15 text-[10px] text-[#F3F5F8] whitespace-nowrap"
+            >
+              {REACTION_META[rawReaction.emoji]?.label || rawReaction.emoji}
+            </div>
+          )}
+
+          {s.hands.length > 0 ? (
+            <div className="flex items-end justify-center gap-2">
+              {s.hands.map((h, hIdx) => {
+                const resBadge = h.result ? RESULT_LABELS[h.result] : null;
+                const highlightMode =
+                  h.result === 'blackjack' || h.result === 'win'
+                    ? 'winner'
+                    : h.result === 'bust' || h.result === 'lose'
+                    ? 'dimmed'
+                    : isTurn
+                    ? 'active'
+                    : 'none';
+                return (
+                  <div key={hIdx} className="relative flex flex-col items-center gap-1">
+                    <div className="flex -space-x-2">
+                      {h.cards.map((c, cIdx) => (
+                        <PlayingCard
+                          key={`${table.roundNumber}-o-${s.seatIndex}-${hIdx}-${cIdx}`}
+                          card={c}
+                          size={s.hands.length > 1 || !isDesktop ? 'xxs' : 'xs'}
+                          rotateDeg={cIdx === 0 ? -3 : 3}
+                          highlightMode={highlightMode}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#0B0E13]/85 border border-white/[0.1] text-[10px] font-semibold text-[#F3F5F8] tabular-nums">
+                        {h.eval?.total || 0}
+                      </span>
+                      <ChipStack amount={h.bet} />
+                    </div>
+                    {resBadge && (
+                      <span
+                        className={`absolute -top-2.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold whitespace-nowrap shadow ${resBadge.cls}`}
+                      >
+                        {resBadge.text}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="px-2.5 py-1 rounded-full bg-[#0B0E13]/80 border border-white/[0.08] text-[11px] font-semibold text-[#E5B85B] tabular-nums flex items-center gap-1">
+              {s.bet > 0 ? (
+                <>
+                  <span>{formatCompact(s.bet)}</span>
+                  {s.ready && <span className="text-[#34B36E]">✓</span>}
+                </>
+              ) : (
+                <span className="text-[#8E97A6] font-normal">Ждёт</span>
+              )}
+            </div>
+          )}
+
+          <div
+            className={`flex items-center gap-1.5 ${
+              isDesktop ? 'px-2.5 py-1' : 'px-2 py-0.5'
+            } rounded-[12px] bg-[#12161E]/90 border ${
+              isTurn ? 'border-[#4F8CFF]' : 'border-white/[0.08]'
+            }`}
+          >
+            <AvatarCircle
+              avatarId={s.avatar}
+              photoUrl={s.photoUrl}
+              size="sm"
+              className={isDesktop ? '!w-6 !h-6' : '!w-5 !h-5'}
+            />
+            <span
+              className="w-1.5 h-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: col.hex }}
+            />
+            <span
+              className={`${
+                isDesktop ? 'max-w-[78px]' : 'max-w-[68px]'
+              } truncate text-[11px] font-medium`}
+              style={{ color: col.hex }}
+            >
+              {s.name}
+            </span>
+          </div>
+        </div>
+      );
+    };
+
+    return (
     <div className="relative flex-1 min-h-0 flex items-center justify-center">
       <div
         className={`relative w-full h-full transition-all duration-300 ease-out ${
@@ -527,106 +639,6 @@ export default function BlackjackTableScreen({
 
             {/* Bottom Player Arc */}
             {(() => {
-              const renderOtherSeat = (s) => {
-                const isTurn =
-                  table.phase === 'player_turns' && table.activeSeatIndex === s.seatIndex;
-                const col = getPlayerColor(s.name);
-                const rawReaction = emojisBySeat[s.seatIndex];
-                return (
-                  <div
-                    key={s.seatIndex}
-                    className="relative flex flex-col items-center gap-1.5 shrink-0"
-                  >
-                    {rawReaction && (
-                      <div
-                        key={rawReaction.id}
-                        className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-[#181D27] border border-white/15 text-[10px] text-[#F3F5F8] whitespace-nowrap"
-                      >
-                        {REACTION_META[rawReaction.emoji]?.label || rawReaction.emoji}
-                      </div>
-                    )}
-
-                    {s.hands.length > 0 ? (
-                      <div className="flex items-end justify-center gap-2">
-                        {s.hands.map((h, hIdx) => {
-                          const resBadge = h.result ? RESULT_LABELS[h.result] : null;
-                          const highlightMode =
-                            h.result === 'blackjack' || h.result === 'win'
-                              ? 'winner'
-                              : h.result === 'bust' || h.result === 'lose'
-                              ? 'dimmed'
-                              : isTurn
-                              ? 'active'
-                              : 'none';
-                          return (
-                            <div key={hIdx} className="relative flex flex-col items-center gap-1">
-                              <div className="flex -space-x-2">
-                                {h.cards.map((c, cIdx) => (
-                                  <PlayingCard
-                                    key={`${table.roundNumber}-o-${s.seatIndex}-${hIdx}-${cIdx}`}
-                                    card={c}
-                                    size={s.hands.length > 1 || !isDesktop ? 'xxs' : 'xs'}
-                                    rotateDeg={cIdx === 0 ? -3 : 3}
-                                    highlightMode={highlightMode}
-                                  />
-                                ))}
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <span className="px-1.5 py-0.5 rounded-full bg-[#0B0E13]/85 border border-white/[0.1] text-[10px] font-semibold text-[#F3F5F8] tabular-nums">
-                                  {h.eval?.total || 0}
-                                </span>
-                                <ChipStack amount={h.bet} />
-                              </div>
-                              {resBadge && (
-                                <span
-                                  className={`absolute -top-2.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold whitespace-nowrap shadow ${resBadge.cls}`}
-                                >
-                                  {resBadge.text}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="px-2.5 py-1 rounded-full bg-[#0B0E13]/80 border border-white/[0.08] text-[11px] font-semibold text-[#E5B85B] tabular-nums flex items-center gap-1">
-                        {s.bet > 0 ? (
-                          <>
-                            <span>{formatCompact(s.bet)}</span>
-                            {s.ready && <span className="text-[#34B36E]">✓</span>}
-                          </>
-                        ) : (
-                          <span className="text-[#8E97A6] font-normal">Ждёт</span>
-                        )}
-                      </div>
-                    )}
-
-                    <div
-                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[12px] bg-[#12161E]/90 border ${
-                        isTurn ? 'border-[#4F8CFF]' : 'border-white/[0.08]'
-                      }`}
-                    >
-                      <AvatarCircle
-                        avatarId={s.avatar}
-                        photoUrl={s.photoUrl}
-                        size="sm"
-                        className="!w-6 !h-6"
-                      />
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: col.hex }}
-                      />
-                      <span
-                        className="max-w-[78px] truncate text-[11px] font-medium"
-                        style={{ color: col.hex }}
-                      >
-                        {s.name}
-                      </span>
-                    </div>
-                  </div>
-                );
-              };
-
               const renderHeroSeat = () => {
                 const heroCol = getPlayerColor(heroSeat.name);
                 return (
@@ -739,12 +751,7 @@ export default function BlackjackTableScreen({
               }
 
               return (
-                <div className="z-10 w-full flex flex-col items-center gap-2.5">
-                  {otherSeats.length > 0 && (
-                    <div className="flex flex-wrap items-end justify-center gap-2.5">
-                      {otherSeats.map((s) => renderOtherSeat(s))}
-                    </div>
-                  )}
+                <div className="z-10 w-full flex flex-col items-center">
                   {heroSeat
                     ? renderHeroSeat()
                     : otherSeats.length === 0 && (
@@ -756,10 +763,22 @@ export default function BlackjackTableScreen({
           </div>
         </div>
 
+        {!isDesktop &&
+          otherSeats.slice(0, MOBILE_OTHER_SLOTS.length).map((s, idx) => (
+            <div
+              key={s.seatIndex}
+              style={MOBILE_OTHER_SLOTS[idx]}
+              className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
+            >
+              {renderOtherSeat(s)}
+            </div>
+          ))}
+
         <TableAnimationLayer animations={anims} />
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="h-[calc(100dvh-56px)] overflow-hidden bg-[#0B0E13]">

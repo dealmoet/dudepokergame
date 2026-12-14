@@ -13,9 +13,14 @@ export default function HeaderBar({
   onToggleMute,
   onBack,
   onInvite,
+  desktopPanels = {},
+  onToggleStats,
+  onToggleHistory,
   onOpenMobileStats,
   onOpenMobileHistory,
 }) {
+  const handleStatsClick = onToggleStats || onOpenMobileStats;
+  const handleHistoryClick = onToggleHistory || onOpenMobileHistory;
   return (
     <header className="sticky top-0 z-30 h-14 flex items-center justify-between gap-3 px-4 sm:px-6 bg-[#0B0E13] border-b border-white/[0.08]">
       {/* Left: Brand or Back + Table Title */}
@@ -24,8 +29,9 @@ export default function HeaderBar({
           <button
             type="button"
             onClick={onBack}
-            className="lg:hidden w-8 h-8 rounded-[10px] bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center"
+            className="w-8 h-8 rounded-[10px] bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center transition-colors"
             aria-label="Назад"
+            title="Выйти со стола"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -89,19 +95,29 @@ export default function HeaderBar({
           <>
             <button
               type="button"
-              onClick={onOpenMobileStats}
-              className="lg:hidden w-8 h-8 rounded-[10px] bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center"
+              onClick={handleStatsClick}
+              className={`w-8 h-8 lg:w-auto lg:h-8 lg:px-2.5 rounded-[10px] border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                desktopPanels?.stats
+                  ? 'bg-[#1B2333] border-[#4F8CFF]/50 text-[#F3F5F8]'
+                  : 'bg-[#12161E] border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8]'
+              }`}
               title="Статистика"
             >
               <BarChart2 className="w-4 h-4" />
+              <span className="hidden lg:inline">Статистика</span>
             </button>
             <button
               type="button"
-              onClick={onOpenMobileHistory}
-              className="lg:hidden w-8 h-8 rounded-[10px] bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center"
+              onClick={handleHistoryClick}
+              className={`w-8 h-8 lg:w-auto lg:h-8 lg:px-2.5 rounded-[10px] border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                desktopPanels?.history
+                  ? 'bg-[#1B2333] border-[#4F8CFF]/50 text-[#F3F5F8]'
+                  : 'bg-[#12161E] border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8]'
+              }`}
               title="История и реакции"
             >
               <History className="w-4 h-4" />
+              <span className="hidden lg:inline">История</span>
             </button>
           </>
         )}

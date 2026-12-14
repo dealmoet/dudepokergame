@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { formatCredits } from '../../utils/format';
 import { AvatarCircle } from '../common/Avatar';
+import { getPlayerColor } from '../../utils/playerColors';
 
 export default function LeaderboardScreen({ playerId, fetchLeaderboard }) {
   const [leaders, setLeaders] = useState([]);
@@ -35,6 +36,7 @@ export default function LeaderboardScreen({ playerId, fetchLeaderboard }) {
         <div className="panel-surface rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
           {leaders.map((item) => {
             const isMe = item.id === playerId;
+            const col = getPlayerColor(item.name);
             return (
               <div
                 key={item.id}
@@ -50,10 +52,15 @@ export default function LeaderboardScreen({ playerId, fetchLeaderboard }) {
                   >
                     #{item.rank}
                   </div>
+                  <span
+                    className="w-1 h-6 rounded-full shrink-0"
+                    style={{ backgroundColor: col.hex }}
+                  />
                   <AvatarCircle avatarId={item.avatar} size="sm" />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#F3F5F8] truncate">
-                      {item.name} {isMe && <span className="text-[11px] text-[#4F8CFF]">(Вы)</span>}
+                    <div className="text-sm font-medium truncate flex items-center gap-1.5">
+                      <span style={{ color: col.hex }}>{item.name}</span>
+                      {isMe && <span className="text-[11px] text-[#4F8CFF]">(Вы)</span>}
                     </div>
                     <div className="text-[11px] text-[#8E97A6] tabular-nums">
                       Побед: {(item.stats?.pokerWins || 0) + (item.stats?.bjWins || 0)} · Sit &amp; Go:{' '}

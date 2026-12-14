@@ -40,6 +40,7 @@ export default function App() {
   const [navTab, setNavTab] = useState('lobby'); // lobby | leaders | profile
   const [lobbyTab, setLobbyTab] = useState('cash'); // cash | sng | blackjack
   const [mobileDrawer, setMobileDrawer] = useState(null); // null | 'stats' | 'history'
+  const [desktopPanels, setDesktopPanels] = useState({ stats: false, history: false });
   const [showCreate, setShowCreate] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [muted, setMuted] = useState(sound.isMuted());
@@ -194,6 +195,7 @@ export default function App() {
     setActiveTable(null);
     setEmojisBySeat({});
     setMobileDrawer(null);
+    setDesktopPanels({ stats: false, history: false });
     const prof = await emitAsync('profile:get');
     if (prof.ok) setPlayer(prof.player);
   };
@@ -284,8 +286,21 @@ export default function App() {
         onToggleMute={handleToggleMute}
         onBack={activeTable ? handleLeaveTable : null}
         onInvite={activeTable?.roomCode ? () => setShowInvite(true) : null}
-        onOpenMobileStats={() => setMobileDrawer('stats')}
-        onOpenMobileHistory={() => setMobileDrawer('history')}
+        desktopPanels={desktopPanels}
+        onToggleStats={() => {
+          if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+            setDesktopPanels((p) => ({ ...p, stats: !p.stats }));
+          } else {
+            setMobileDrawer('stats');
+          }
+        }}
+        onToggleHistory={() => {
+          if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+            setDesktopPanels((p) => ({ ...p, history: !p.history }));
+          } else {
+            setMobileDrawer('history');
+          }
+        }}
       />
 
       {toast && (
@@ -304,6 +319,10 @@ export default function App() {
             emojisBySeat={emojisBySeat}
             mobileDrawer={mobileDrawer}
             onCloseMobileDrawer={() => setMobileDrawer(null)}
+            showLeftPanel={desktopPanels.stats}
+            showRightPanel={desktopPanels.history}
+            onCloseLeftPanel={() => setDesktopPanels((p) => ({ ...p, stats: false }))}
+            onCloseRightPanel={() => setDesktopPanels((p) => ({ ...p, history: false }))}
             onOpenInvite={() => setShowInvite(true)}
             onAction={(action, amount) => callTableAction('poker:action', { action, amount })}
             onSit={(seatIndex, buyIn) => callTableAction('poker:sit', { seatIndex, buyIn })}
@@ -323,6 +342,10 @@ export default function App() {
             emojisBySeat={emojisBySeat}
             mobileDrawer={mobileDrawer}
             onCloseMobileDrawer={() => setMobileDrawer(null)}
+            showLeftPanel={desktopPanels.stats}
+            showRightPanel={desktopPanels.history}
+            onCloseLeftPanel={() => setDesktopPanels((p) => ({ ...p, stats: false }))}
+            onCloseRightPanel={() => setDesktopPanels((p) => ({ ...p, history: false }))}
             onOpenInvite={() => setShowInvite(true)}
             onSit={(seatIndex) => callTableAction('bj:sit', { seatIndex })}
             onStand={() => callTableAction('bj:stand', {})}

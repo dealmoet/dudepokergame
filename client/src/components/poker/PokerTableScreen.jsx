@@ -9,6 +9,7 @@ import EmojiBar, { REACTION_META } from '../common/EmojiBar';
 import { formatCompact, formatCredits } from '../../utils/format';
 import { sound } from '../../utils/sound';
 import { haptic } from '../../utils/telegram';
+import { getPlayerColor, parseActionLogLine } from '../../utils/playerColors';
 
 function useIsDesktop() {
   const [desktop, setDesktop] = useState(() =>
@@ -25,35 +26,35 @@ function useIsDesktop() {
 
 const LANDSCAPE_COORDS = [
   {
-    seat: { x: 50, y: 88 },
-    cards: { x: 50, y: 69 },
-    combo: { x: 50, y: 78 },
-    bet: { x: 64, y: 69 },
-    dealer: { x: 37, y: 77 },
+    seat: { x: 50, y: 89 },
+    cards: { x: 50, y: 70 },
+    combo: { x: 50, y: 79 },
+    bet: { x: 50, y: 57 },
+    dealer: { x: 37, y: 80 },
   },
   {
-    seat: { x: 11, y: 68 },
-    cards: { x: 25, y: 66 },
-    bet: { x: 33, y: 61 },
-    dealer: { x: 21, y: 55 },
+    seat: { x: 10, y: 68 },
+    cards: { x: 23, y: 66 },
+    bet: { x: 32, y: 60 },
+    dealer: { x: 22, y: 56 },
   },
   {
-    seat: { x: 13, y: 24 },
-    cards: { x: 26, y: 27 },
+    seat: { x: 12, y: 23 },
+    cards: { x: 25, y: 26 },
     bet: { x: 34, y: 32 },
-    dealer: { x: 22, y: 17 },
+    dealer: { x: 22, y: 16 },
   },
   {
-    seat: { x: 87, y: 24 },
-    cards: { x: 74, y: 27 },
+    seat: { x: 88, y: 23 },
+    cards: { x: 75, y: 26 },
     bet: { x: 66, y: 32 },
-    dealer: { x: 78, y: 17 },
+    dealer: { x: 78, y: 16 },
   },
   {
-    seat: { x: 89, y: 68 },
-    cards: { x: 75, y: 66 },
-    bet: { x: 67, y: 61 },
-    dealer: { x: 79, y: 55 },
+    seat: { x: 90, y: 68 },
+    cards: { x: 77, y: 66 },
+    bet: { x: 68, y: 60 },
+    dealer: { x: 78, y: 56 },
   },
 ];
 
@@ -102,6 +103,10 @@ export default function PokerTableScreen({
   emojisBySeat,
   mobileDrawer,
   onCloseMobileDrawer,
+  showLeftPanel = false,
+  showRightPanel = false,
+  onCloseLeftPanel,
+  onCloseRightPanel,
   onOpenInvite,
   onAction,
   onSit,
@@ -383,37 +388,98 @@ export default function PokerTableScreen({
     table.seats.filter(Boolean).length >= 2 &&
     (!table.isPrivate || isHost);
 
-  const renderStatsContent = () => (
-    <div className="space-y-3">
-      <div className="panel-surface rounded-2xl p-4 space-y-2.5">
-        <div className="text-xs font-medium text-[#8E97A6]">Ваша статистика</div>
-        <div className="space-y-2 text-xs">
-          <div className="flex justify-between">
-            <span className="text-[#8E97A6]">Раздач сыграно</span>
-            <span className="font-semibold text-[#F3F5F8] tabular-nums">{stats.pokerHands || 0}</span>
+  const openCount = (showLeftPanel ? 1 : 0) + (showRightPanel ? 1 : 0);
+  const desktopTableSizeCls =
+    openCount === 0
+      ? 'max-w-[1060px] max-h-[580px]'
+      : openCount === 1
+      ? 'max-w-[920px] max-h-[520px]'
+      : 'max-w-[820px] max-h-[470px]';
+
+  const seatedPlayers = table.seats.filter(Boolean);
+  const knownNames = useMemo(
+    () => [player.name, ...seatedPlayers.map((s) => s.name)].filter(Boolean),
+    [player.name, table.seats]
+  );
+
+  const renderStatsContent = () => {
+    const selfColor = getPlayerColor(player.name);
+    return (
+      <div className="space-y-3">
+        <div className="panel-surface rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#8E97A6]">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: selfColor.hex }}
+            />
+            <span>Ваша статистика</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#8E97A6]">Побед</span>
-            <span className="font-semibold text-[#F3F5F8] tabular-nums">{stats.pokerWins || 0}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[#8E97A6]">Винрейт</span>
-            <span className="font-semibold text-[#34B36E] tabular-nums">{winRate}%</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[#8E97A6]">Макс. банк</span>
-            <span className="font-semibold text-[#F3F5F8] tabular-nums">
-              {formatCredits(stats.biggestPot || 0)}
-            </span>
-          </div>
-          <div className="flex justify-between pt-2 border-t border-white/[0.06]">
-            <span className="text-[#8E97A6]">Банкролл</span>
-            <span className="font-semibold text-[#E5B85B] tabular-nums">
-              {formatCredits(player.balance)}
-            </span>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[#8E97A6]">Раздач сыграно</span>
+              <span className="font-semibold text-[#F3F5F8] tabular-nums">{stats.pokerHands || 0}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8E97A6]">Побед</span>
+              <span className="font-semibold text-[#F3F5F8] tabular-nums">{stats.pokerWins || 0}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8E97A6]">Винрейт</span>
+              <span className="font-semibold text-[#34B36E] tabular-nums">{winRate}%</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#8E97A6]">Макс. банк</span>
+              <span className="font-semibold text-[#F3F5F8] tabular-nums">
+                {formatCredits(stats.biggestPot || 0)}
+              </span>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-white/[0.06]">
+              <span className="text-[#8E97A6]">Банкролл</span>
+              <span className="font-semibold text-[#E5B85B] tabular-nums">
+                {formatCredits(player.balance)}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+
+        <div className="panel-surface rounded-2xl p-3.5 space-y-2">
+          <div className="text-xs font-medium text-[#8E97A6]">Участники стола</div>
+          {seatedPlayers.length === 0 ? (
+            <div className="text-[11px] text-[#586170]">За столом пока никого нет</div>
+          ) : (
+            <div className="space-y-1.5">
+              {seatedPlayers.map((s) => {
+                const col = getPlayerColor(s.name);
+                const isSelf = s.playerId === player.id;
+                return (
+                  <div
+                    key={s.seatIndex}
+                    className="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-lg bg-[#0B0E13]/45"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: col.hex }}
+                      />
+                      <span className="font-medium truncate" style={{ color: col.hex }}>
+                        {s.name}
+                      </span>
+                      {isSelf && (
+                        <span className="text-[10px] text-[#8E97A6] shrink-0">(Вы)</span>
+                      )}
+                      {s.isBot && (
+                        <span className="text-[10px] text-[#586170] shrink-0">Бот</span>
+                      )}
+                    </div>
+                    <span className="font-semibold text-[#F3F5F8] tabular-nums shrink-0">
+                      {formatCompact(s.stack)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
       <div className="panel-surface rounded-2xl p-3 space-y-2">
         <div className="text-xs font-medium text-[#8E97A6] px-1">Управление столом</div>
@@ -478,7 +544,8 @@ export default function PokerTableScreen({
         )}
       </div>
     </div>
-  );
+    );
+  };
 
   const renderHistoryContent = () => (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -500,21 +567,61 @@ export default function PokerTableScreen({
       </div>
 
       {rightTab === 'history' ? (
-        <div className="flex-1 overflow-y-auto no-scrollbar space-y-2 pr-1">
+        <div className="flex-1 overflow-y-auto no-scrollbar space-y-1.5 pr-1">
           {(!table.actionLog || table.actionLog.length === 0) ? (
             <div className="text-xs text-[#586170] py-4 text-center">Событий пока нет</div>
           ) : (
             table.actionLog
               .slice()
               .reverse()
-              .map((line, i) => (
-                <div
-                  key={i}
-                  className="text-xs text-[#8E97A6] py-1.5 border-b border-white/[0.04] leading-snug"
-                >
-                  {line}
-                </div>
-              ))
+              .map((line, i) => {
+                const parsed = parseActionLogLine(line, knownNames);
+                if (parsed.type === 'hand') {
+                  return (
+                    <div
+                      key={i}
+                      className="text-[11px] font-medium text-[#E5B85B] bg-[#E5B85B]/10 border border-[#E5B85B]/20 rounded-lg px-2.5 py-1 my-1"
+                    >
+                      {parsed.text}
+                    </div>
+                  );
+                }
+                if (parsed.type === 'player') {
+                  const restCls =
+                    parsed.tone === 'win'
+                      ? 'text-[#E5B85B] font-medium'
+                      : parsed.tone === 'fold'
+                      ? 'text-[#E55A5A]'
+                      : parsed.tone === 'raise'
+                      ? 'text-[#F3F5F8]'
+                      : 'text-[#9CA6B5]';
+                  return (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2 text-xs py-1.5 border-b border-white/[0.04] leading-snug"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                        style={{ backgroundColor: parsed.color.hex }}
+                      />
+                      <div className="min-w-0">
+                        <span className="font-semibold" style={{ color: parsed.color.hex }}>
+                          {parsed.playerName}
+                        </span>{' '}
+                        <span className={restCls}>{parsed.rest}</span>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={i}
+                    className="text-xs text-[#8E97A6] py-1.5 border-b border-white/[0.04] leading-snug"
+                  >
+                    {parsed.text}
+                  </div>
+                );
+              })
           )}
         </div>
       ) : (
@@ -697,8 +804,8 @@ export default function PokerTableScreen({
   const renderOvalTable = () => (
     <div className="relative flex-1 min-h-0 flex items-center justify-center">
       <div
-        className={`relative w-full h-full ${
-          isDesktop ? 'max-w-[820px] max-h-[460px]' : 'max-w-[390px] max-h-[520px]'
+        className={`relative w-full h-full transition-all duration-300 ease-out ${
+          isDesktop ? desktopTableSizeCls : 'max-w-[390px] max-h-[520px]'
         }`}
       >
         {/* Matte Graphite Rail + Felt */}
@@ -730,7 +837,7 @@ export default function PokerTableScreen({
 
         {/* Center POT */}
         <div
-          style={{ left: '50%', top: isDesktop ? '31%' : '32%' }}
+          style={{ left: '50%', top: isDesktop ? '27%' : '32%' }}
           className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
         >
           <ChipStack amount={table.pot} variant="pot" />
@@ -738,7 +845,7 @@ export default function PokerTableScreen({
 
         {/* 5 Community Cards */}
         <div
-          style={{ left: '50%', top: isDesktop ? '47%' : '44%' }}
+          style={{ left: '50%', top: isDesktop ? '42%' : '44%' }}
           className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center ${
             isDesktop ? 'gap-2' : 'gap-1'
           }`}
@@ -769,7 +876,7 @@ export default function PokerTableScreen({
         {/* Showdown Victory Banner */}
         {(primaryWinner || table.sngWinners?.length > 0) && (
           <div
-            style={{ left: '50%', top: isDesktop ? '63%' : '59%' }}
+            style={{ left: '50%', top: isDesktop ? '58%' : '59%' }}
             className="absolute -translate-x-1/2 -translate-y-1/2 z-30"
           >
             {primaryWinner ? (
@@ -903,42 +1010,72 @@ export default function PokerTableScreen({
   return (
     <div className="h-[calc(100dvh-56px)] overflow-hidden bg-[#0B0E13]">
       {isDesktop ? (
-        /* DESKTOP: 3-Column Poker Arena Layout */
-        <div className="h-full max-w-[1440px] mx-auto grid grid-cols-[240px_1fr_260px] gap-4 px-5 py-4">
+        /* DESKTOP: Collapsible Side Panels + Expanding Poker Arena */
+        <div className="h-full max-w-[1440px] mx-auto flex px-5 py-4">
           {/* Left Column: Title + Stats + Controls */}
-          <aside className="flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
-            <div className="px-1">
-              <div className="font-display text-base font-bold text-[#F3F5F8]">
-                {table.mode === 'sng' ? 'Sit & Go' : "No Limit Hold'em"}
+          <aside
+            className={`transition-all duration-300 ease-out shrink-0 flex flex-col min-h-0 overflow-hidden ${
+              showLeftPanel ? 'w-[250px] opacity-100 mr-4' : 'w-0 opacity-0 mr-0 pointer-events-none'
+            }`}
+          >
+            <div className="w-[250px] flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2 px-1">
+                <div>
+                  <div className="font-display text-base font-bold text-[#F3F5F8]">
+                    {table.mode === 'sng' ? 'Sit & Go' : "No Limit Hold'em"}
+                  </div>
+                  <div className="text-xs text-[#8E97A6] tabular-nums mt-0.5">
+                    {table.smallBlind} / {table.bigBlind} · Раздача #{table.handNumber}
+                    {table.mode === 'sng' && table.sngPhase === 'playing' && blindRemSec > 0
+                      ? ` · ${blindRemSec}s`
+                      : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCloseLeftPanel}
+                  className="w-7 h-7 rounded-lg bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center shrink-0"
+                  title="Скрыть панель"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <div className="text-xs text-[#8E97A6] tabular-nums mt-0.5">
-                {table.smallBlind} / {table.bigBlind} · Раздача #{table.handNumber}
-                {table.mode === 'sng' && table.sngPhase === 'playing' && blindRemSec > 0
-                  ? ` · ${blindRemSec}s`
-                  : ''}
-              </div>
+              {renderStatsContent()}
             </div>
-            {renderStatsContent()}
           </aside>
 
           {/* Center Column: Table + Fixed Bottom Action Bar */}
-          <main className="flex flex-col justify-between min-w-0 h-full gap-2">
+          <main className="flex-1 min-w-0 flex flex-col justify-between h-full gap-2 transition-all duration-300">
             {renderOvalTable()}
             {renderActionDock()}
           </main>
 
           {/* Right Column: History / Reactions + Leave Table */}
-          <aside className="flex flex-col justify-between gap-3 min-h-0 h-full">
-            <div className="panel-surface rounded-2xl p-4 flex-1 min-h-0 flex flex-col">
-              {renderHistoryContent()}
+          <aside
+            className={`transition-all duration-300 ease-out shrink-0 flex flex-col min-h-0 h-full overflow-hidden ${
+              showRightPanel ? 'w-[270px] opacity-100 ml-4' : 'w-0 opacity-0 ml-0 pointer-events-none'
+            }`}
+          >
+            <div className="w-[270px] flex-1 min-h-0 flex flex-col justify-between gap-3">
+              <div className="panel-surface rounded-2xl p-4 flex-1 min-h-0 flex flex-col relative">
+                <button
+                  type="button"
+                  onClick={onCloseRightPanel}
+                  className="absolute top-3 right-3 w-6 h-6 rounded-lg bg-[#181D27] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center"
+                  title="Скрыть панель"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                {renderHistoryContent()}
+              </div>
+              <button
+                type="button"
+                onClick={onStand}
+                className="h-10 px-3 rounded-[12px] hover:bg-[#12161E] text-[#E55A5A]/80 hover:text-[#E55A5A] text-xs font-medium flex items-center justify-end gap-2 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Выйти со стола
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onStand}
-              className="h-10 px-3 rounded-[12px] hover:bg-[#12161E] text-[#E55A5A]/80 hover:text-[#E55A5A] text-xs font-medium flex items-center justify-end gap-2 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Выйти со стола
-            </button>
           </aside>
         </div>
       ) : (

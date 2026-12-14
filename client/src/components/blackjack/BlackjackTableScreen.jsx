@@ -10,6 +10,7 @@ import { AvatarCircle } from '../common/Avatar';
 import { formatCompact, formatCredits } from '../../utils/format';
 import { sound } from '../../utils/sound';
 import { haptic } from '../../utils/telegram';
+import { getPlayerColor } from '../../utils/playerColors';
 
 const RESULT_LABELS = {
   blackjack: { text: 'Блэкджек 3:2', cls: 'bg-[#E5B85B] text-[#0B0E13]' },
@@ -38,6 +39,10 @@ export default function BlackjackTableScreen({
   emojisBySeat,
   mobileDrawer,
   onCloseMobileDrawer,
+  showLeftPanel = false,
+  showRightPanel = false,
+  onCloseLeftPanel,
+  onCloseRightPanel,
   onOpenInvite,
   onSit,
   onStand,
@@ -163,11 +168,28 @@ export default function BlackjackTableScreen({
   const bjWinRate =
     stats.bjHands > 0 ? Math.round(((stats.bjWins || 0) / stats.bjHands) * 100) : 0;
 
-  const renderStatsPanel = () => (
-    <div className="space-y-3">
-      <div className="panel-surface rounded-2xl p-4 space-y-2.5">
-        <div className="text-xs font-medium text-[#8E97A6]">Статистика 21</div>
-        <div className="space-y-2 text-xs">
+  const openCount = (showLeftPanel ? 1 : 0) + (showRightPanel ? 1 : 0);
+  const desktopTableSizeCls =
+    openCount === 0
+      ? 'max-w-[1040px] max-h-[560px]'
+      : openCount === 1
+      ? 'max-w-[900px] max-h-[500px]'
+      : 'max-w-[820px] max-h-[460px]';
+  const seatedPlayers = table.seats.filter(Boolean);
+
+  const renderStatsPanel = () => {
+    const selfColor = getPlayerColor(player.name);
+    return (
+      <div className="space-y-3">
+        <div className="panel-surface rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#8E97A6]">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: selfColor.hex }}
+            />
+            <span>Статистика 21</span>
+          </div>
+          <div className="space-y-2 text-xs">
           <div className="flex justify-between">
             <span className="text-[#8E97A6]">Раздач</span>
             <span className="font-semibold text-[#F3F5F8] tabular-nums">{stats.bjHands || 0}</span>
@@ -195,6 +217,42 @@ export default function BlackjackTableScreen({
         </div>
       </div>
 
+      <div className="panel-surface rounded-2xl p-3.5 space-y-2">
+        <div className="text-xs font-medium text-[#8E97A6]">Участники стола</div>
+        {seatedPlayers.length === 0 ? (
+          <div className="text-[11px] text-[#586170]">За столом пока никого нет</div>
+        ) : (
+          <div className="space-y-1.5">
+            {seatedPlayers.map((s) => {
+              const col = getPlayerColor(s.name);
+              const isSelf = s.playerId === player.id;
+              return (
+                <div
+                  key={s.seatIndex}
+                  className="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-lg bg-[#0B0E13]/45"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: col.hex }}
+                    />
+                    <span className="font-medium truncate" style={{ color: col.hex }}>
+                      {s.name}
+                    </span>
+                    {isSelf && (
+                      <span className="text-[10px] text-[#8E97A6] shrink-0">(Вы)</span>
+                    )}
+                  </div>
+                  <span className="font-semibold text-[#E5B85B] tabular-nums shrink-0">
+                    {s.bet > 0 ? formatCompact(s.bet) : '—'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {table.roomCode && (
         <button
           type="button"
@@ -205,7 +263,8 @@ export default function BlackjackTableScreen({
         </button>
       )}
     </div>
-  );
+    );
+  };
 
   const renderRightPanel = () => (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -395,8 +454,8 @@ export default function BlackjackTableScreen({
   const renderTable = () => (
     <div className="relative flex-1 min-h-0 flex items-center justify-center">
       <div
-        className={`relative w-full h-full ${
-          isDesktop ? 'max-w-[820px] max-h-[460px]' : 'max-w-[390px] max-h-[520px]'
+        className={`relative w-full h-full transition-all duration-300 ease-out ${
+          isDesktop ? desktopTableSizeCls : 'max-w-[390px] max-h-[520px]'
         }`}
       >
         <div
@@ -583,34 +642,64 @@ export default function BlackjackTableScreen({
   return (
     <div className="h-[calc(100dvh-56px)] overflow-hidden bg-[#0B0E13]">
       {isDesktop ? (
-        <div className="h-full max-w-[1440px] mx-auto grid grid-cols-[240px_1fr_260px] gap-4 px-5 py-4">
-          <aside className="flex flex-col gap-3 min-h-0 overflow-y-auto no-scrollbar">
-            <div className="px-1">
-              <div className="font-display text-base font-bold text-[#F3F5F8]">Блэкджек 21</div>
-              <div className="text-xs text-[#8E97A6] tabular-nums mt-0.5">
-                {formatCredits(table.minBet)} – {formatCredits(table.maxBet)} · Раунд #
-                {table.roundNumber}
+        <div className="h-full max-w-[1440px] mx-auto flex px-5 py-4">
+          <aside
+            className={`transition-all duration-300 ease-out shrink-0 flex flex-col min-h-0 overflow-hidden ${
+              showLeftPanel ? 'w-[250px] opacity-100 mr-4' : 'w-0 opacity-0 mr-0 pointer-events-none'
+            }`}
+          >
+            <div className="w-[250px] flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2 px-1">
+                <div>
+                  <div className="font-display text-base font-bold text-[#F3F5F8]">Блэкджек 21</div>
+                  <div className="text-xs text-[#8E97A6] tabular-nums mt-0.5">
+                    {formatCredits(table.minBet)} – {formatCredits(table.maxBet)} · Раунд #
+                    {table.roundNumber}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCloseLeftPanel}
+                  className="w-7 h-7 rounded-lg bg-[#12161E] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center shrink-0"
+                  title="Скрыть панель"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
+              {renderStatsPanel()}
             </div>
-            {renderStatsPanel()}
           </aside>
 
-          <main className="flex flex-col justify-between min-w-0 h-full gap-2">
+          <main className="flex-1 min-w-0 flex flex-col justify-between h-full gap-2 transition-all duration-300">
             {renderTable()}
             {renderActionDock()}
           </main>
 
-          <aside className="flex flex-col justify-between gap-3 min-h-0 h-full">
-            <div className="panel-surface rounded-2xl p-4 flex-1 min-h-0 flex flex-col">
-              {renderRightPanel()}
+          <aside
+            className={`transition-all duration-300 ease-out shrink-0 flex flex-col min-h-0 h-full overflow-hidden ${
+              showRightPanel ? 'w-[270px] opacity-100 ml-4' : 'w-0 opacity-0 ml-0 pointer-events-none'
+            }`}
+          >
+            <div className="w-[270px] flex-1 min-h-0 flex flex-col justify-between gap-3">
+              <div className="panel-surface rounded-2xl p-4 flex-1 min-h-0 flex flex-col relative">
+                <button
+                  type="button"
+                  onClick={onCloseRightPanel}
+                  className="absolute top-3 right-3 w-6 h-6 rounded-lg bg-[#181D27] border border-white/[0.08] text-[#8E97A6] hover:text-[#F3F5F8] flex items-center justify-center"
+                  title="Скрыть панель"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                {renderRightPanel()}
+              </div>
+              <button
+                type="button"
+                onClick={onStand}
+                className="h-10 px-3 rounded-[12px] hover:bg-[#12161E] text-[#E55A5A]/80 hover:text-[#E55A5A] text-xs font-medium flex items-center justify-end gap-2 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Выйти со стола
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onStand}
-              className="h-10 px-3 rounded-[12px] hover:bg-[#12161E] text-[#E55A5A]/80 hover:text-[#E55A5A] text-xs font-medium flex items-center justify-end gap-2 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Выйти со стола
-            </button>
           </aside>
         </div>
       ) : (

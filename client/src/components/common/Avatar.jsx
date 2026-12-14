@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AVATARS, DEFAULT_AVATAR } from '@pokerbot/shared/constants.js';
 import RollingNumber from './RollingNumber';
+import { getPlayerColor } from '../../utils/playerColors';
 
 const AVATAR_VECTOR_MAP = {
   tophat: { Icon: Spade, tint: 'text-[#E5B85B] bg-[#1C212B]' },
@@ -116,6 +117,7 @@ export default function SeatBadge({
     );
   }
 
+  const playerColor = getPlayerColor(seat.name);
   const blindLabel = isSmallBlind ? 'SB' : isBigBlind ? 'BB' : null;
   const subText = seat.lastAction || (seat.sittingOut ? 'Отошёл' : blindLabel || (seat.isBot ? 'Бот' : 'В игре'));
   const subColor = seat.lastAction
@@ -201,6 +203,10 @@ export default function SeatBadge({
             compact ? 'text-[11px]' : 'text-[12px]'
           } font-medium text-[#F3F5F8] truncate`}
         >
+          <span
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ backgroundColor: playerColor.hex }}
+          />
           {seat.isBot && <Bot className="w-3 h-3 text-[#8E97A6] shrink-0" />}
           <span className="truncate">{seat.name}</span>
         </div>

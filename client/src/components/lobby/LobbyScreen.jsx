@@ -36,7 +36,7 @@ export default function LobbyScreen({
         {/* Minimal Bankroll & Economy Strip */}
         <div className="panel-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <AvatarCircle avatarId={player.avatar} size="lg" />
+            <AvatarCircle avatarId={player.avatar} photoUrl={player.photoUrl} size="lg" />
             <div className="min-w-0">
               <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#8E97A6]">
                 Виртуальный баланс
@@ -72,7 +72,7 @@ export default function LobbyScreen({
         </div>
 
         {/* Create Table & Join by Code */}
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 sm:gap-3">
           <form onSubmit={handleCodeJoin} className="flex gap-2">
             <div className="relative flex-1">
               <KeyRound className="w-4 h-4 text-[#586170] absolute left-3.5 top-1/2 -translate-y-1/2" />

@@ -27,34 +27,34 @@ function useIsDesktop() {
 const LANDSCAPE_COORDS = [
   {
     seat: { x: 50, y: 89 },
-    cards: { x: 50, y: 70 },
-    combo: { x: 50, y: 79 },
-    bet: { x: 50, y: 57 },
+    cards: { x: 50, y: 71 },
+    combo: { x: 50, y: 80 },
+    bet: { x: 50, y: 58 },
     dealer: { x: 37, y: 80 },
   },
   {
-    seat: { x: 10, y: 68 },
-    cards: { x: 23, y: 66 },
-    bet: { x: 32, y: 60 },
-    dealer: { x: 22, y: 56 },
+    seat: { x: 10, y: 69 },
+    cards: { x: 22, y: 67 },
+    bet: { x: 31, y: 62 },
+    dealer: { x: 21, y: 57 },
   },
   {
-    seat: { x: 12, y: 23 },
-    cards: { x: 25, y: 26 },
-    bet: { x: 34, y: 32 },
-    dealer: { x: 22, y: 16 },
+    seat: { x: 11, y: 21 },
+    cards: { x: 24, y: 23 },
+    bet: { x: 34, y: 23 },
+    dealer: { x: 22, y: 14 },
   },
   {
-    seat: { x: 88, y: 23 },
-    cards: { x: 75, y: 26 },
-    bet: { x: 66, y: 32 },
-    dealer: { x: 78, y: 16 },
+    seat: { x: 89, y: 21 },
+    cards: { x: 76, y: 23 },
+    bet: { x: 66, y: 23 },
+    dealer: { x: 78, y: 14 },
   },
   {
-    seat: { x: 90, y: 68 },
-    cards: { x: 77, y: 66 },
-    bet: { x: 68, y: 60 },
-    dealer: { x: 78, y: 56 },
+    seat: { x: 90, y: 69 },
+    cards: { x: 78, y: 67 },
+    bet: { x: 69, y: 62 },
+    dealer: { x: 79, y: 57 },
   },
 ];
 
@@ -837,7 +837,7 @@ export default function PokerTableScreen({
 
         {/* Center POT */}
         <div
-          style={{ left: '50%', top: isDesktop ? '27%' : '32%' }}
+          style={{ left: '50%', top: isDesktop ? '28%' : '32%' }}
           className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
         >
           <ChipStack amount={table.pot} variant="pot" />
@@ -845,7 +845,7 @@ export default function PokerTableScreen({
 
         {/* 5 Community Cards */}
         <div
-          style={{ left: '50%', top: isDesktop ? '42%' : '44%' }}
+          style={{ left: '50%', top: isDesktop ? '44%' : '44%' }}
           className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center ${
             isDesktop ? 'gap-2' : 'gap-1'
           }`}

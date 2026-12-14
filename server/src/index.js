@@ -50,6 +50,8 @@ export async function createAppServer(overrides = {}) {
     botUsername: cfg.botUsername,
     appShortName: cfg.appShortName,
     store,
+    config: cfg,
+    onBalanceChange: (pid, balance) => tableManager.emitBalance(pid, balance),
   });
 
   app.get('/api/health', (_req, res) => {

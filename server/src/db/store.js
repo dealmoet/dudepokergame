@@ -537,4 +537,120 @@ export class PlayerStore {
         stats: { ...p.stats },
       }));
   }
+
+  async listPlayers({ search = '', limit = 100 } = {}) {
+    const q = String(search || '').trim();
+    if (this.pool) {
+      if (q) {
+        const pattern = `%${q}%`;
+        const res = await this.pool.query(
+          `SELECT * FROM players
+           WHERE name ILIKE $1 OR username ILIKE $1 OR id ILIKE $1 OR COALESCE(telegram_id, '') ILIKE $1
+           ORDER BY updated_at DESC
+           LIMIT $2`,
+          [pattern, limit]
+        );
+        return res.rows.map(sanitizePlayer);
+      }
+      const res = await this.pool.query(
+        'SELECT * FROM players ORDER BY updated_at DESC LIMIT $1',
+        [limit]
+      );
+      return res.rows.map(sanitizePlayer);
+    }
+
+    const lower = q.toLowerCase();
+    return Array.from(this.memory.players.values())
+      .filter((p) => {
+        if (!lower) return true;
+        return (
+          String(p.name || '').toLowerCase().includes(lower) ||
+          String(p.username || '').toLowerCase().includes(lower) ||
+          String(p.id || '').toLowerCase().includes(lower) ||
+          String(p.telegramId || '').toLowerCase().includes(lower)
+        );
+      })
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, limit)
+      .map(sanitizePlayer);
+  }
+
+  async findPlayerByQuery(query) {
+    const q = String(query || '').trim().replace(/^@/, '');
+    if (!q) return null;
+    const tgPrefixed = q.startsWith('tg_') ? q : `tg_${q}`;
+
+    if (this.pool) {
+      const res = await this.pool.query(
+        `SELECT * FROM players
+         WHERE id = $1 OR id = $2 OR telegram_id = $1 OR LOWER(username) = LOWER($1)
+         LIMIT 1`,
+        [q, tgPrefixed]
+      );
+      return res.rows[0] ? sanitizePlayer(res.rows[0]) : null;
+    }
+
+    const lower = q.toLowerCase();
+    for (const p of this.memory.players.values()) {
+      if (
+        p.id === q ||
+        p.id === tgPrefixed ||
+        String(p.telegramId || '') === q ||
+        (p.username && p.username.toLowerCase() === lower)
+      ) {
+        return sanitizePlayer(p);
+      }
+    }
+    return null;
+  }
+
+  async setBalance(id, targetBalance, reason = 'admin_set') {
+    const next = Math.trunc(targetBalance);
+    if (!Number.isFinite(next) || next < 0) {
+      return { ok: false, error: 'Некорректная сумма' };
+    }
+    const now = Date.now();
+
+    if (this.pool) {
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        const res = await client.query('SELECT * FROM players WHERE id = $1 FOR UPDATE', [id]);
+        if (res.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return { ok: false, error: 'Игрок не найден' };
+        }
+        const current = Number(res.rows[0].balance);
+        const delta = next - current;
+        const upd = await client.query(
+          'UPDATE players SET balance = $2, updated_at = $3 WHERE id = $1 RETURNING *',
+          [id, next, now]
+        );
+        if (delta !== 0) {
+          await client.query(
+            'INSERT INTO credit_transactions (player_id, amount, reason, created_at) VALUES ($1, $2, $3, $4)',
+            [id, delta, reason, now]
+          );
+        }
+        await client.query('COMMIT');
+        return { ok: true, player: sanitizePlayer(upd.rows[0]), delta };
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    const p = this.memory.players.get(id);
+    if (!p) return { ok: false, error: 'Игрок не найден' };
+    const delta = next - p.balance;
+    p.balance = next;
+    p.updatedAt = now;
+    if (delta !== 0) {
+      this.memory.transactions.push({ playerId: id, amount: delta, reason, createdAt: now });
+    }
+    this._persistJson();
+    return { ok: true, player: sanitizePlayer(p), delta };
+  }
 }

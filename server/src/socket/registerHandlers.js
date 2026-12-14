@@ -1,5 +1,6 @@
 import { authenticatePayload } from '../auth/telegramAuth.js';
 import { rememberTelegramPhotoUrl } from '../bot/avatarProxy.js';
+import { isAdminUser } from '../config.js';
 
 export function registerSocketHandlers(io, { store, tableManager, config }) {
   io.on('connection', (socket) => {
@@ -26,13 +27,15 @@ export function registerSocketHandlers(io, { store, tableManager, config }) {
         }
 
         const player = await store.getOrCreatePlayer(authRes.user);
+        const isAdmin = isAdminUser(authRes.user, config);
         socket.data.playerId = player.id;
         socket.data.user = authRes.user;
+        socket.data.isAdmin = isAdmin;
         tableManager.registerSocket(player.id, socket);
 
         return reply(cb, {
           ok: true,
-          player,
+          player: { ...player, isAdmin },
           lobby: tableManager.getLobbyList(),
           config: {
             botUsername: config.botUsername,
@@ -52,7 +55,10 @@ export function registerSocketHandlers(io, { store, tableManager, config }) {
       const pid = requireAuth();
       if (!pid) return reply(cb, { ok: false, error: 'Не авторизован' });
       const player = await store.getPlayer(pid);
-      reply(cb, { ok: true, player });
+      reply(cb, {
+        ok: true,
+        player: player ? { ...player, isAdmin: Boolean(socket.data.isAdmin) } : null,
+      });
     });
 
     socket.on('profile:set_avatar', async ({ avatar } = {}, cb) => {
@@ -90,6 +96,44 @@ export function registerSocketHandlers(io, { store, tableManager, config }) {
     socket.on('leaderboard:get', async (cb) => {
       const leaders = await store.getLeaderboard(30);
       reply(cb, { ok: true, leaders });
+    });
+
+    socket.on('admin:players', async ({ search = '' } = {}, cb) => {
+      if (!socket.data.isAdmin) {
+        return reply(cb, { ok: false, error: 'Нет прав доступа' });
+      }
+      const players = await store.listPlayers({ search, limit: 100 });
+      reply(cb, { ok: true, players });
+    });
+
+    socket.on('admin:adjust_credits', async ({ playerId, amount, mode = 'add' } = {}, cb) => {
+      if (!socket.data.isAdmin) {
+        return reply(cb, { ok: false, error: 'Нет прав доступа' });
+      }
+      if (!playerId || typeof playerId !== 'string') {
+        return reply(cb, { ok: false, error: 'Укажите игрока' });
+      }
+      const num = Math.trunc(Number(amount));
+      if (!Number.isFinite(num) || Math.abs(num) > 100_000_000) {
+        return reply(cb, { ok: false, error: 'Некорректная сумма' });
+      }
+      if (mode === 'set') {
+        if (num < 0) return reply(cb, { ok: false, error: 'Баланс не может быть отрицательным' });
+        const res = await store.setBalance(playerId, num, 'admin_set');
+        if (res.ok) tableManager.emitBalance(playerId, res.player.balance);
+        return reply(cb, res.ok ? { ok: true, player: res.player } : res);
+      }
+
+      if (num === 0) {
+        return reply(cb, { ok: false, error: 'Сумма должна быть отлична от нуля' });
+      }
+      const res = await store.adjustBalance(
+        playerId,
+        num,
+        num >= 0 ? 'admin_grant' : 'admin_deduct'
+      );
+      if (res.ok) tableManager.emitBalance(playerId, res.player.balance);
+      return reply(cb, res.ok ? { ok: true, player: res.player } : res);
     });
 
     socket.on('table:create', async (params, cb) => {

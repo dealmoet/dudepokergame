@@ -1,10 +1,14 @@
+import { isAdminUser } from '../config.js';
+
 export class TelegramBotClient {
-  constructor({ botToken, webappUrl, botUsername, appShortName, store }) {
+  constructor({ botToken, webappUrl, botUsername, appShortName, store, config, onBalanceChange }) {
     this.botToken = botToken;
     this.webappUrl = webappUrl;
     this.botUsername = botUsername;
     this.appShortName = appShortName || 'app';
     this.store = store;
+    this.config = config;
+    this.onBalanceChange = onBalanceChange;
     this.running = false;
     this.offset = 0;
     this.abortController = null;
@@ -145,6 +149,65 @@ export class TelegramBotClient {
       await this.callApi('sendMessage', {
         chat_id: chatId,
         text: lines.length ? `🏆 *Топ игроков*\n\n${lines.join('\n')}` : 'Список лидеров пока пуст.',
+        parse_mode: 'Markdown',
+      });
+      return;
+    }
+
+    if (text.startsWith('/give')) {
+      const caller = from
+        ? { telegramId: String(from.id), username: from.username || '' }
+        : null;
+      if (!isAdminUser(caller, this.config)) {
+        await this.callApi('sendMessage', {
+          chat_id: chatId,
+          text: '⛔ Нет прав доступа.',
+        });
+        return;
+      }
+
+      const parts = text.split(/\s+/);
+      const targetQuery = parts[1];
+      const rawAmount = Number(parts[2]);
+      const amount = Math.trunc(rawAmount);
+
+      if (!targetQuery || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100_000_000) {
+        await this.callApi('sendMessage', {
+          chat_id: chatId,
+          text: 'Использование: `/give @username 10000` (или отрицательное число для списания)',
+          parse_mode: 'Markdown',
+        });
+        return;
+      }
+
+      const targetPlayer = await this.store.findPlayerByQuery(targetQuery);
+      if (!targetPlayer) {
+        await this.callApi('sendMessage', {
+          chat_id: chatId,
+          text: `Игрок \`${targetQuery}\` не найден. Он должен хотя бы раз открыть мини-приложение.`,
+          parse_mode: 'Markdown',
+        });
+        return;
+      }
+
+      const res = await this.store.adjustBalance(
+        targetPlayer.id,
+        amount,
+        amount >= 0 ? 'admin_grant' : 'admin_deduct'
+      );
+      if (!res.ok) {
+        await this.callApi('sendMessage', {
+          chat_id: chatId,
+          text: `❌ ${res.error}`,
+        });
+        return;
+      }
+
+      this.onBalanceChange?.(res.player.id, res.player.balance);
+      const sign = amount > 0 ? `+${amount.toLocaleString('ru-RU')}` : amount.toLocaleString('ru-RU');
+      await this.callApi('sendMessage', {
+        chat_id: chatId,
+        text: `✅ *${res.player.name}* (${sign} кр.)\nНовый баланс: *${res.player.balance.toLocaleString('ru-RU')}* кр.`,
         parse_mode: 'Markdown',
       });
     }

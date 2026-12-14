@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { LayoutGrid, Trophy, User } from 'lucide-react';
+import { LayoutGrid, Trophy, User, Shield } from 'lucide-react';
 import { getSocket, emitAsync } from './services/socket';
 import {
   initTelegramApp,
@@ -20,6 +20,7 @@ import DemoGuestModal from './components/common/DemoGuestModal';
 import LobbyScreen from './components/lobby/LobbyScreen';
 import LeaderboardScreen from './components/lobby/LeaderboardScreen';
 import ProfileScreen from './components/lobby/ProfileScreen';
+import AdminScreen from './components/lobby/AdminScreen';
 import PokerTableScreen from './components/poker/PokerTableScreen';
 import BlackjackTableScreen from './components/blackjack/BlackjackTableScreen';
 
@@ -235,6 +236,20 @@ export default function App() {
     }
   };
 
+  const handleAdminAdjustCredits = async ({ playerId, amount, mode }) => {
+    const res = await emitAsync('admin:adjust_credits', { playerId, amount, mode });
+    if (res.ok && res.player) {
+      if (res.player.id === player?.id) {
+        setPlayer((prev) => (prev ? { ...prev, balance: res.player.balance } : prev));
+      }
+      haptic.success();
+      showToast(`Баланс ${res.player.name}: ${res.player.balance.toLocaleString('ru-RU')} кр.`, 'success');
+    } else {
+      showToast(res.error || 'Ошибка изменения баланса', 'error');
+    }
+    return res;
+  };
+
   const callTableAction = async (event, payload) => {
     const res = await emitAsync(event, { tableId: activeTable.id, ...payload });
     if (!res.ok && res.error) showToast(res.error, 'error');
@@ -385,14 +400,22 @@ export default function App() {
               onSelectAvatar={handleSelectAvatar}
             />
           )}
+          {navTab === 'admin' && player.isAdmin && (
+            <AdminScreen
+              currentPlayerId={player.id}
+              fetchPlayers={(search) => emitAsync('admin:players', { search })}
+              onAdjustCredits={handleAdminAdjustCredits}
+            />
+          )}
 
           {/* Mobile-only Bottom Navigation */}
           <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0B0E13]/95 backdrop-blur-md border-t border-white/[0.08]">
-            <div className="max-w-md mx-auto grid grid-cols-3 py-1.5">
+            <div className={`max-w-md mx-auto grid ${player.isAdmin ? 'grid-cols-4' : 'grid-cols-3'} py-1.5`}>
               {[
                 { id: 'lobby', label: 'Столы', Icon: LayoutGrid },
                 { id: 'leaders', label: 'Лидеры', Icon: Trophy },
                 { id: 'profile', label: 'Профиль', Icon: User },
+                ...(player.isAdmin ? [{ id: 'admin', label: 'Админ', Icon: Shield }] : []),
               ].map(({ id, label, Icon }) => {
                 const active = navTab === id;
                 return (

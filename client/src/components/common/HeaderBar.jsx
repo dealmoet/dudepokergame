@@ -74,13 +74,22 @@ export default function HeaderBar({
             { id: 'blackjack', label: 'Блэкджек', active: navTab === 'lobby' && lobbyTab === 'blackjack', action: () => onNavigate('lobby', 'blackjack') },
             { id: 'leaders', label: 'Лидеры', active: navTab === 'leaders', action: () => onNavigate('leaders') },
             { id: 'profile', label: 'Профиль', active: navTab === 'profile', action: () => onNavigate('profile') },
+            ...(player?.isAdmin
+              ? [{ id: 'admin', label: 'Админ', active: navTab === 'admin', gold: true, action: () => onNavigate('admin') }]
+              : []),
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={item.action}
               className={`transition-colors ${
-                item.active ? 'text-[#F3F5F8]' : 'text-[#8E97A6] hover:text-[#F3F5F8]'
+                item.active
+                  ? item.gold
+                    ? 'text-[#E5B85B]'
+                    : 'text-[#F3F5F8]'
+                  : item.gold
+                  ? 'text-[#E5B85B]/75 hover:text-[#E5B85B]'
+                  : 'text-[#8E97A6] hover:text-[#F3F5F8]'
               }`}
             >
               {item.label}

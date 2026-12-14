@@ -10,4 +10,27 @@ export const config = {
   corsOrigin: (process.env.CORS_ORIGIN || '*').trim(),
   allowGuestAuth: process.env.ALLOW_GUEST_AUTH !== 'false',
   serveStatic: process.env.SERVE_STATIC === 'true',
+  adminUsernames: (process.env.ADMIN_USERNAMES || 'dealmoet')
+    .split(',')
+    .map((s) => s.trim().replace(/^@/, '').toLowerCase())
+    .filter(Boolean),
+  adminTelegramIds: (process.env.ADMIN_TELEGRAM_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
 };
+
+export function isAdminUser(user, cfg = config) {
+  if (!user || !user.telegramId) return false;
+  const uname = user.username ? String(user.username).trim().replace(/^@/, '').toLowerCase() : '';
+  if (uname && Array.isArray(cfg.adminUsernames) && cfg.adminUsernames.includes(uname)) {
+    return true;
+  }
+  if (
+    Array.isArray(cfg.adminTelegramIds) &&
+    cfg.adminTelegramIds.includes(String(user.telegramId))
+  ) {
+    return true;
+  }
+  return false;
+}

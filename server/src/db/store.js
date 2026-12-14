@@ -54,13 +54,33 @@ export class PlayerStore {
 
   async init() {
     if (this.databaseUrl) {
+      let connectionString = this.databaseUrl;
       const useSsl =
-        this.databaseUrl.includes('supabase') ||
-        this.databaseUrl.includes('sslmode=require') ||
+        connectionString.includes('supabase') ||
+        connectionString.includes('neon.tech') ||
+        connectionString.includes('sslmode=require') ||
         process.env.NODE_ENV === 'production';
+
+      try {
+        const parsed = new URL(connectionString);
+        parsed.searchParams.delete('channel_binding');
+        if (useSsl) {
+          parsed.searchParams.delete('sslmode');
+        }
+        connectionString = parsed.toString();
+      } catch {
+        // Ignore URL parsing errors and pass original connection string
+      }
+
       this.pool = new pg.Pool({
-        connectionString: this.databaseUrl,
+        connectionString,
         ssl: useSsl ? { rejectUnauthorized: false } : false,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000,
+      });
+
+      this.pool.on('error', (err) => {
+        console.error('[DB] Idle pool error:', err.message);
       });
 
       await this.pool.query(`

@@ -4,12 +4,18 @@ services:
     runtime: node
     plan: free
     rootDir: .
-    buildCommand: npm install
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm --workspace=server run start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: SERVE_STATIC
+        value: "true"
+      - key: VITE_BOT_USERNAME
+        value: dudepokergame
+      - key: VITE_APP_SHORT_NAME
+        value: app
       - key: BOT_TOKEN
         sync: false
       - key: BOT_USERNAME
